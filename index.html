@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f7f4">
+<title>TX 発車案内</title>
+<style>
+:root{--ink:#202124;--gray:#777b7e;--orange:#d62828;--blue:#3549b8;--line:#d8d8d3;--paper:#fbfbf8;--soft:#f0f0eb}
+*{box-sizing:border-box}
+body{margin:0;background:#e8e8e4;color:var(--ink);font-family:Arial,"Noto Sans JP",Meiryo,sans-serif;padding:18px}
+main{width:min(1120px,100%);margin:0 auto;background:var(--paper);border:5px solid #171717;min-height:calc(100vh - 36px);padding:clamp(16px,3vw,30px);display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:4px solid var(--orange);padding:4px 4px 16px;margin-bottom:12px}
+.clock{font-size:clamp(48px,10vw,100px);line-height:1;font-weight:400;letter-spacing:.045em;color:var(--orange);font-variant-numeric:tabular-nums}
+.date{font-size:clamp(14px,2vw,20px);color:var(--gray);text-align:right;padding-bottom:7px}.schedule-label{font-size:12px;font-weight:700;color:#477b58;margin-top:5px}
+.station{font-size:clamp(15px,2.2vw,22px);font-weight:700;color:#555;margin:4px 2px 8px}
+.direction{font-size:13px;color:#777;font-weight:500;margin-left:12px}
+.departures{display:grid;gap:0}
+.train{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(100px,.55fr) minmax(100px,.7fr);align-items:center;gap:14px;padding:clamp(14px,2.2vw,24px) 10px;border-bottom:1px solid var(--line);min-height:148px}
+.train:first-child{border-top:1px solid var(--line)}
+.train-main{min-width:0}
+.kind{font-size:clamp(17px,2.3vw,24px);font-weight:700;color:#777;margin-bottom:3px}
+.dep-time{font-size:clamp(42px,7vw,76px);font-weight:500;line-height:1.04;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--blue);white-space:nowrap}
+.train.urgent{background:#eeeeee}
+.train.local .kind,.train.local .dep-time{color:#202124}
+.train.section .kind,.train.section .dep-time{color:#3549b8}
+.destination{font-size:clamp(21px,3.3vw,34px);font-weight:700;color:#444;white-space:nowrap}
+.start{font-size:13px;color:#858585;margin-top:6px}
+.remaining{text-align:right;min-width:0}
+.remaining-time{font-size:clamp(20px,3vw,31px);font-weight:600;color:#555;font-variant-numeric:tabular-nums;white-space:nowrap}
+.advice{font-size:clamp(13px,1.8vw,18px);font-weight:700;color:var(--gray);margin-top:8px;line-height:1.4}
+.train.urgent .advice{color:#858585}
+.train.bike .advice{color:var(--blue)}
+.train.hurry .advice{color:#b66b24}
+.train.plenty .advice{color:#38845a}
+.details{font-size:12px;color:#858585;margin-top:7px}
+.meet{color:#5367c7}
+.footer{margin-top:auto;padding-top:10px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;color:#858585;font-size:11px;border-top:1px solid var(--line)}
+.footer-label{white-space:nowrap}.fourth-train{min-width:0;text-align:center;font-size:clamp(11px,1.35vw,15px);font-weight:600;color:#202124;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fourth-train.section{color:#3549b8}.fourth-train .fourth-note{font-size:10px;font-weight:400;color:#858585;margin-left:8px}.footer-count{white-space:nowrap}
+.settings{margin-top:18px;background:#f0f0eb;border:1px solid #d0d0ca;padding:12px 14px}
+.settings summary{cursor:pointer;color:#555;font-size:13px;font-weight:600}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+button,.file-label{border:1px solid #aaa;background:#fff;color:#333;padding:9px 13px;font:inherit;font-size:13px;cursor:pointer}
+button:hover,.file-label:hover{background:#e8e8e3}select{border:1px solid #aaa;background:#fff;color:#333;padding:8px 10px;font:inherit;font-size:13px}.mode-actions{align-items:center;font-size:13px;color:#555}
+input[type=file]{display:none}.status{font-size:12px;color:#477b58;margin-top:9px}.error{color:#b52c2c}
+.note{font-size:11px;color:#777;line-height:1.7;margin:10px 0 0}
+.empty{padding:35px 10px;text-align:center;color:#888;font-size:15px}
+@media(max-width:650px){
+ body{padding:0;background:var(--paper)}main{border-width:3px;min-height:100vh;padding:14px}
+ header{align-items:flex-start;flex-direction:column;padding-bottom:12px}
+ .date{text-align:left;padding:0}
+ .train{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;min-height:0;padding:16px 4px}
+ .train-main{grid-column:1;grid-row:1}
+ .remaining{grid-column:2;grid-row:1;text-align:right}
+ .destination{grid-column:1 / -1;grid-row:2;font-size:21px}
+ .details{grid-column:1 / -1;grid-row:3}
+ .dep-time{font-size:clamp(40px,11vw,60px)}
+ .remaining-time{font-size:clamp(18px,5vw,24px)}
+ .advice{max-width:145px;font-size:12px}
+ .footer{font-size:10px;grid-template-columns:1fr;gap:5px;text-align:center}.footer-label,.footer-count{white-space:normal}.fourth-train{white-space:normal;font-size:12px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="clock" id="clock">--:--</div>
+  <div class="date"><div id="today">----</div><div id="scheduleLabel" class="schedule-label">時刻表未読み込み</div></div>
+</header>
+<div class="station">柏の葉キャンパス駅 <span class="direction">秋葉原方面　▶</span></div>
+<section id="departures" class="departures">
+  <div class="empty">時刻表CSVを読み込んでください。</div>
+</section>
+<div class="footer"><span class="footer-label">TX　つくばエクスプレス</span><div id="fourthTrain" class="fourth-train"></div><span id="count" class="footer-count">時刻表未読み込み</span></div>
+<details class="settings">
+  <summary>時刻表データの読み込み・設定</summary>
+  <div class="actions"><label class="file-label" for="xlsxFile">Excelファイル（.xlsx）を読み込む</label><input id="xlsxFile" type="file" accept=".xlsx,.xls"><button id="clearBtn" type="button">データを消去</button></div>
+  <div class="actions mode-actions">
+    <label for="modeSelect">ダイヤ切替：</label>
+    <select id="modeSelect"><option value="auto">自動（曜日・祝日）</option><option value="weekday">平日ダイヤ</option><option value="holiday">土休日ダイヤ</option></select>
+  </div>
+  <div id="status" class="status">CSV未読み込み</div>
+  <p class="note">「平日上り」「休日上り」という2つのシートを含むExcelファイルを選択してください。各シートのA～F列（種別、始発駅、時刻、行先、待ち合わせの有無、待ち合わせ駅）を読み込みます。データはこのブラウザ内に保存され、外部には送信されません。Excel読み込みには初回のみインターネット接続が必要です。</p>
+</details>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let timetables={weekday:[],holiday:[]};
+let mode="auto";
+const STORAGE_KEY="txTimetablesV6";
+
+function parseTime(v){
+ if(v instanceof Date)return v.getHours()*60+v.getMinutes();
+ if(typeof v==="number"&&v>=0&&v<1)return Math.round(v*1440);
+ const s=String(v??"").trim();
+ const m=s.match(/^(\d{1,2}):(\d{1,2})(?::\d{1,2})?$/);
+ if(m){const h=+m[1],n=+m[2];if(h<24&&n<60)return h*60+n;}
+ if(/^\d*\.?\d+$/.test(s)){const n=+s;if(n>=0&&n<1)return Math.round(n*1440);}
+ return null;
+}
+function rowsToTrains(rows){
+ const out=[];
+ for(let i=0;i<rows.length;i++){
+  const r=rows[i]||[];
+  if(i===0&&String(r[2]??"").includes("時刻"))continue;
+  const minutes=parseTime(r[2]);
+  if(minutes===null)continue;
+  const meetValue=r[4];
+  const meet=meetValue===true||meetValue===1||/^(true|1|yes|あり)$/i.test(String(meetValue??"").trim());
+  out.push({kind:String(r[0]??"").trim(),start:String(r[1]??"").trim(),minutes,destination:String(r[3]??"").trim(),meet,meetStation:String(r[5]??"").trim()});
+ }
+ return out.sort((a,b)=>a.minutes-b.minutes);
+}
+function saveData(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(timetables));}catch(e){$("status").textContent="保存できませんでした。ブラウザの保存容量を確認してください。";}}
+function loadSaved(){
+ try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const obj=JSON.parse(raw);if(obj.weekday?.length&&obj.holiday?.length)timetables=obj;}}
+ catch(e){}
+}
+function easterlessHolidayDates(year){
+ const set=new Set();
+ const add=(m,d)=>set.add(`${year}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`);
+ add(1,1);add(2,11);add(2,23);add(4,29);add(5,3);add(5,4);add(5,5);add(8,11);add(11,3);add(11,23);
+ const nthMonday=(month,n)=>{const first=new Date(year,month-1,1).getDay();return 1+((8-first)%7)+(n-1)*7;};
+ add(1,nthMonday(1,2));add(7,nthMonday(7,3));add(9,nthMonday(9,3));add(10,nthMonday(10,2));
+ const y=year-1980;
+ add(3,Math.floor(20.8431+0.242194*y-Math.floor(y/4)));
+ add(9,Math.floor(23.2488+0.242194*y-Math.floor(y/4)));
+ // Citizens' holidays: weekdays between two national holidays.
+ const base=new Set(set);
+ for(let d=2;d<=30;d++){
+  const date=new Date(year,4,d),key=`${year}-05-${String(d).padStart(2,"0")}`;
+  const prev=`${year}-05-${String(d-1).padStart(2,"0")}`,next=`${year}-05-${String(d+1).padStart(2,"0")}`;
+  if(base.has(prev)&&base.has(next))set.add(key);
+ }
+ for(let m=1;m<=12;m++)for(let d=2;d<=30;d++){
+  const key=`${year}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+  const prev=new Date(year,m-1,d-1),next=new Date(year,m-1,d+1);
+  const pk=`${year}-${String(m).padStart(2,"0")}-${String(d-1).padStart(2,"0")}`;
+  const nk=`${year}-${String(m).padStart(2,"0")}-${String(d+1).padStart(2,"0")}`;
+  if(base.has(pk)&&base.has(nk))set.add(key);
+ }
+ // Substitute holiday: Sunday national holiday moves to the next non-holiday day.
+ const sundayHolidays=[...base].filter(key=>{const [y,m,d]=key.split("-").map(Number);return new Date(y,m-1,d).getDay()===0;}).sort();
+ for(const key of sundayHolidays){
+  const [y,m,d]=key.split("-").map(Number);let date=new Date(y,m-1,d+1);
+  while(set.has(`${year}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`))date.setDate(date.getDate()+1);
+  set.add(`${year}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`);
+ }
+ // One-off calendar exceptions (2020/2021 Olympic moves).
+ if(year===2020){set.delete("2020-07-20");set.delete("2020-08-11");set.delete("2020-10-12");add(7,23);add(7,24);add(8,10);}
+ if(year===2021){set.delete("2021-07-19");set.delete("2021-08-11");set.delete("2021-10-11");add(7,22);add(7,23);add(8,8);}
+ return set;
+}
+function isJapaneseHoliday(date){
+ const key=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+ return easterlessHolidayDates(date.getFullYear()).has(key);
+}
+function effectiveMode(now){
+ if(mode!=="auto")return mode;
+ return (now.getDay()===0||now.getDay()===6||isJapaneseHoliday(now))?"holiday":"weekday";
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function fmt(min){return String(Math.floor(min/60)).padStart(2,"0")+":"+String(min%60).padStart(2,"0");}
+function advice(mins){
+ if(mins<5)return {cls:"urgent",text:"もう間に合わない"};
+ if(mins<8)return {cls:"bike",text:"自転車・走れば間に合う"};
+ if(mins<10)return {cls:"hurry",text:"少し急げば間に合う"};
+ return {cls:"plenty",text:"余裕で間に合う"};
+}
+function render(){
+ const now=new Date();
+ $("clock").textContent=[now.getHours(),now.getMinutes()].map(x=>String(x).padStart(2,"0")).join(":");
+ $("today").textContent=now.toLocaleDateString("ja-JP",{year:"numeric",month:"long",day:"numeric",weekday:"short"});
+ const selected=effectiveMode(now);
+ const trains=timetables[selected]||[];
+ const label=selected==="weekday"?"平日ダイヤ":"土休日ダイヤ";
+ $("scheduleLabel").textContent=mode==="auto"?`自動判定：${label}`:`手動選択：${label}`;
+ if(!trains.length){
+  $("departures").innerHTML='<div class="empty">Excelファイルを読み込んでください。</div>';
+  $("fourthTrain").textContent="";$("count").textContent="時刻表未読み込み";return;
+ }
+ const current=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
+ const upcoming=trains.filter(t=>t.minutes>current);
+ if(!upcoming.length){
+  $("departures").innerHTML='<div class="empty">本日の運行時刻表は終了しました。</div>';
+  $("fourthTrain").textContent="";$("count").textContent="本日の最終列車後";return;
+ }
+ const shown=upcoming.slice(0,3);
+ const fourth=upcoming[3];
+ if(fourth){
+  const fourthClass=fourth.kind.includes("区間快速")?"section":"local";
+  $("fourthTrain").className="fourth-train "+fourthClass;
+  $("fourthTrain").innerHTML=`4本目　${fmt(fourth.minutes)}　${esc(fourth.kind||"列車")}　${esc(fourth.destination||"行先未設定")}<span class="fourth-note">${esc(fourth.start)}始発</span>`;
+ }else{$("fourthTrain").className="fourth-train";$("fourthTrain").textContent="";}
+ $("departures").innerHTML=shown.map(t=>{
+  const remain=t.minutes*60-(now.getHours()*3600+now.getMinutes()*60+now.getSeconds());
+  const mins=remain/60,whole=Math.floor(remain/60),sec=Math.floor(remain%60),a=advice(mins);
+  const countdown=`あと ${whole}:${String(sec).padStart(2,"0")}`;
+  const trainClass=t.kind.includes("区間快速")?"section":"local";
+  return `<article class="train ${trainClass} ${a.cls}">
+   <div class="train-main"><div class="kind">${esc(t.kind||"列車")}</div><div class="dep-time">${fmt(t.minutes)}</div><div class="start">${esc(t.start)}始発</div></div>
+   <div class="destination">${esc(t.destination||"行先未設定")}<div class="details ${t.meet?'meet':''}">${t.meet?'待ち合わせ：'+esc(t.meetStation||"駅名未設定"):' '}</div></div>
+   <div class="remaining"><div class="remaining-time">${countdown}</div><div class="advice">${a.text}</div></div>
+  </article>`;
+ }).join("");
+ $("count").textContent=`次発から ${upcoming.length} 本`;
+}
+$("xlsxFile").addEventListener("change",async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  if(typeof XLSX==="undefined")throw new Error("Excel読込ライブラリを読み込めません。インターネット接続を確認してください。");
+  const buffer=await file.arrayBuffer();
+  const workbook=XLSX.read(buffer,{type:"array",cellDates:true});
+  const weekdayName="平日上り",holidayName="休日上り";
+  if(!workbook.Sheets[weekdayName]||!workbook.Sheets[holidayName])throw new Error(`シート「${weekdayName}」と「${holidayName}」が必要です。現在のシート：${workbook.SheetNames.join("、")}`);
+  const weekday=rowsToTrains(XLSX.utils.sheet_to_json(workbook.Sheets[weekdayName],{header:1,raw:true,defval:""}));
+  const holiday=rowsToTrains(XLSX.utils.sheet_to_json(workbook.Sheets[holidayName],{header:1,raw:true,defval:""}));
+  if(!weekday.length||!holiday.length)throw new Error("平日または休日シートから時刻を読み取れませんでした。");
+  timetables={weekday,holiday};saveData();
+  $("status").textContent=`読み込み完了：平日 ${weekday.length}本／休日 ${holiday.length}本（${file.name}）`;
+  $("status").classList.remove("error");render();
+ }catch(err){$("status").textContent="読み込みエラー："+err.message;$("status").classList.add("error");}
+ e.target.value="";
+});
+$("modeSelect").addEventListener("change",e=>{mode=e.target.value;render();});
+$("clearBtn").addEventListener("click",()=>{
+ timetables={weekday:[],holiday:[]};localStorage.removeItem(STORAGE_KEY);
+ $("status").textContent="時刻表データを消去しました。";
+ $("departures").innerHTML='<div class="empty">Excelファイルを読み込んでください。</div>';
+ $("fourthTrain").textContent="";$("count").textContent="時刻表未読み込み";render();
+});
+loadSaved();
+if(timetables.weekday.length&&timetables.holiday.length)$("status").textContent=`保存済みデータ：平日 ${timetables.weekday.length}本／休日 ${timetables.holiday.length}本`;
+render();setInterval(render,1000);
+</script>
+</body></html>
